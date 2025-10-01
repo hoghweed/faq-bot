@@ -1,0 +1,23 @@
+[tool.poetry]
+name = "faq-assistant-frontend"
+version = "0.1.0"
+description = "Streamlit UI for FAQ assistant"
+authors = ["Manuel Salvatore Martone <manuel.martone@gmail.com>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.13"
+streamlit = "^1.30.0"
+requests = "^2.31.0"
+python-dotenv = "^1.0.0"
+poethepoet = "^0.24.4" 
+tomli = "^2.2.1"
+plotly = "^6.3.0"
+pandas = "^2.3.3"
+
+[tool.poe.tasks]
+dev = "streamlit run app.py --server.port 8002"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

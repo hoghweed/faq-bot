@@ -1,0 +1,43 @@
+[tool.poetry]
+name = "faq-assistant-backend"
+version = "0.1.0"
+description = "AI-powered FAQ assistant backend service"
+authors = ["Manuel Salvatore Martone <manuel.martone@gmail.com>"]
+license = "MIT"
+
+[tool.poetry.dependencies]
+python = "^3.13"
+fastapi = "^0.118.0"
+uvicorn = {extras = ["standard"], version = "^0.37.0"}
+langchain = "^0.3.27"
+langchain-openai = "^0.3.33"
+langchain-community = "^0.3.30"
+langchain-postgres = "^0.0.15"
+python-dotenv = "^1.0.0"
+pydantic = "^2.5.0"
+pydantic-settings = "^2.1.0"
+poethepoet = "^0.24.4"
+tomli = "^2.2.1"
+
+# Database dependencies
+psycopg = {extras = ["binary", "pool"], version = "^3.1.18"}
+sqlalchemy = "^2.0.25"  
+greenlet = "^3.2.4"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.4.0"
+pytest-asyncio = "^0.23.0"
+black = "^24.0.0"
+ruff = "^0.1.0"
+
+[tool.poe.tasks]
+# Development tasks
+dev = "uvicorn app.main:app --reload --host 0.0.0.0 --port 8001"
+test = "pytest tests/ -v"
+format = "black app/ tests/"
+lint = "ruff check app/ tests/"
+clean = "find . -type d -name __pycache__ -exec rm -rf {} +"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
