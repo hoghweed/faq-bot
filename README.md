@@ -2,10 +2,6 @@
 
 An intelligent FAQ matching system using semantic search, built with FastAPI, LangChain, PostgreSQL, and Streamlit.
 
-> **Built for:** saas.group Senior AI Engineer Assessment  
-> **Author:** [Your Name]  
-> **Date:** January 2025
-
 ---
 
 ## 📋 Table of Contents
