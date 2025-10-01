@@ -63,8 +63,6 @@ An intelligent FAQ matching system using semantic search, built with FastAPI, La
       - [4. **No Rate Limiting**](#4-no-rate-limiting)
       - [5. **Limited Analytics UI**](#5-limited-analytics-ui)
       - [6. **No Caching Layer**](#6-no-caching-layer)
-    - [Future Improvements](#future-improvements)
-      - [Short-term (1-2 weeks)](#short-term-1-2-weeks)
 
 ---
 
@@ -709,18 +707,6 @@ faq-assistant/
 - No Redis for frequent queries
 
 **Future:** Add Redis caching for common questions
-
----
-
-### Future Improvements
-
-#### Short-term (1-2 weeks)
-
-**1. Complete Analytics Dashboard**
-
-Already designed, needs UI implementation:
-
-
 
 
 
