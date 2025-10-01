@@ -41,6 +41,30 @@ An intelligent FAQ matching system using semantic search, built with FastAPI, La
   - [🚀 Setup Instructions](#-setup-instructions)
     - [Prerequisites](#prerequisites)
     - [🐳 Option 1: Docker Setup (Recommended for Reviewers)](#-option-1-docker-setup-recommended-for-reviewers)
+    - [🤖 Option 2: Automated Setup Scripts](#-option-2-automated-setup-scripts)
+  - [💻 Usage Guide](#-usage-guide)
+    - [User Interface (Q\&A)](#user-interface-qa)
+    - [Admin Panel](#admin-panel)
+  - [🔌 API Documentation](#-api-documentation)
+    - [Interactive API Docs](#interactive-api-docs)
+    - [Key Endpoints](#key-endpoints)
+      - [User Endpoints](#user-endpoints)
+    - [Test Coverage](#test-coverage)
+      - [Current Tests:](#current-tests)
+      - [Test Files:](#test-files)
+    - [Manual Testing](#manual-testing)
+      - [Test Scenarios:](#test-scenarios)
+  - [📁 Project Structure](#-project-structure)
+  - [🔮 Limitations \& Future Improvements](#-limitations--future-improvements)
+    - [Current Limitations](#current-limitations)
+      - [1. **Static FAQ Categories**](#1-static-faq-categories)
+      - [2. **No Authentication**](#2-no-authentication)
+      - [3. **Single Language**](#3-single-language)
+      - [4. **No Rate Limiting**](#4-no-rate-limiting)
+      - [5. **Limited Analytics UI**](#5-limited-analytics-ui)
+      - [6. **No Caching Layer**](#6-no-caching-layer)
+    - [Future Improvements](#future-improvements)
+      - [Short-term (1-2 weeks)](#short-term-1-2-weeks)
 
 ---
 
@@ -91,6 +115,7 @@ An AI-powered system that:
 ### High-Level Architecture
 
 ### Request Flow
+```python
 User Query: "I forgot my password"                          ↓ [1] Input Validation 
 ├─ Empty/too short? → Return error (422) 
 └─ Valid → Continue                                         ↓ [2] Generate Query Embedding 
@@ -100,6 +125,7 @@ User Query: "I forgot my password"                          ↓ [1] Input Valida
             ├─ Medium (0.70-0.85) → Return FAQ + disclaimer 
             └─ Low (<0.70) → LLM generates helpful response ↓ [5] Log Query & Return Response 
                 └─ Store for analytics
+```
 
 ---
 
@@ -355,7 +381,7 @@ Low (<0.70):
 
 ### Prerequisites
 
-- **Python 3.11+**
+- **Python 3.13+**
 - **pyenv** ([Installation Guide](https://github.com/pyenv/pyenv#installation))
   - macOS: `brew install pyenv`
   - Linux: `curl https://pyenv.run | bash`
@@ -381,7 +407,8 @@ nano .env  # or use your preferred editor
 # Set: OPENAI_API_KEY=sk-proj-...
 
 # 4. Start all services
-docker-compose up --build
+# The compose use a particular dependency management to ensure the services are started in the correct order and properly started and responding on the expected ports. The service **ducktors/docker-wait-for-dependencies** is used to wait for the database to be ready before starting the other services.
+docker compose up faq -d --build
 
 # 5. Wait for services to initialize (~30 seconds)
 # Look for: "Application startup complete"
@@ -400,3 +427,301 @@ docker-compose down
 # Stop and remove all data (fresh start)
 docker-compose down -v
 ```
+
+### 🤖 Option 2: Automated Setup Scripts
+```bash
+# One command setup
+chmod +x setup.sh
+./setup.sh
+
+# Then start services manually:
+cd backend && poetry run poe dev  # Terminal 1
+cd frontend && poetry run poe dev  # Terminal 2
+```
+
+---
+
+## 💻 Usage Guide
+
+### User Interface (Q&A)
+
+1. **Open** http://localhost:8501
+2. **Select** "💬 Ask Questions" page
+3. **Type** your question or click an example
+4. **Get** instant answer with confidence indicator
+5. **Provide feedback** (👍/👎) to improve the system
+
+**Example Queries:**
+High Confidence:
+- "How do I reset my password?"
+- "Can I change my username?"
+- "How do I enable 2FA?"
+
+Medium Confidence:
+- "I forgot my login credentials"
+- "Update my profile name"
+- "Set up two-step verification"
+
+Low Confidence (LLM Fallback):
+- "What's your company's mission?"
+- "Tell me about your pricing"
+
+### Admin Panel
+
+1. **Open** http://localhost:8501
+2. **Select** "⚙️ Admin Panel" page
+
+**Features:**
+
+- **📊 Overview** - Statistics and category breakdown
+- **📝 Manage FAQs** - Edit, delete, or deactivate FAQs
+- **➕ Add FAQ** - Create new FAQ entries
+- **📤 Import/Export** - Bulk operations via JSON
+
+**Adding a FAQ:**
+
+1. Go to "➕ Add FAQ" tab
+2. Enter question and answer
+3. Select category
+4. Click "Add FAQ"
+5. New FAQ is immediately searchable
+
+**Editing a FAQ:**
+
+1. Go to "📝 Manage FAQs" tab
+2. Find the FAQ (use search if needed)
+3. Click to expand
+4. Edit fields in the form
+5. Click "Save Changes"
+6. Embeddings are automatically regenerated
+
+---
+
+## 🔌 API Documentation
+
+### Interactive API Docs
+
+**Swagger UI:** http://localhost:8000/docs  
+**ReDoc:** http://localhost:8000/redoc  
+**OpenAPI Spec:** http://localhost:8000/openapi.json
+
+### Key Endpoints
+
+#### User Endpoints
+
+**Ask a Question:**
+```bash
+POST /ask
+Content-Type: application/json
+
+{
+  "question": "How do I reset my password?",
+  "category": "security"  # optional
+}
+```
+
+Response:
+```json
+{
+  "answer": "Click 'Forgot Password' on the login page...",
+  "confidence": "high",
+  "strategy": "faq_match",
+  "matches": [
+    {
+      "faq_id": "faq_012",
+      "question": "How do I reset my password?",
+      "answer": "Click 'Forgot Password'...",
+      "category": "security",
+      "similarity_score": 0.98,
+      "confidence": "high"
+    }
+  ],
+  "metadata": {
+    "processing_time_ms": 234,
+    "best_similarity_score": 0.98,
+    "query_log_id": 42
+  }
+}
+```
+
+Health Check:
+```bash
+GET /health
+```
+
+Response:
+```json
+{
+  "status": "healthy",
+  "version": "0.1.0",
+  "openai_configured": true,
+  "database_connected": true
+}
+```
+### Test Coverage
+
+#### Current Tests:
+
+- ✅ API endpoints (health, ask, admin CRUD)
+- ✅ Data cleaning (unicode, duplicates, garbage)
+- ✅ Input validation (empty, short, invalid)
+- ✅ Edge cases (whitespace, nonsense)
+
+#### Test Files:
+
+- `tests/test_api.py` - API endpoint tests
+- `tests/test_data_cleaner.py` - Data cleaning tests
+
+### Manual Testing
+
+#### Test Scenarios:
+
+```bash
+# 1. High confidence match
+curl -X POST http://localhost:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "How do I reset my password?"}'
+
+# 2. Medium confidence match
+curl -X POST http://localhost:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "I forgot my login info"}'
+
+# 3. Low confidence (LLM fallback)
+curl -X POST http://localhost:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What is your company mission?"}'
+
+# 4. Invalid input
+curl -X POST http://localhost:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": ""}'
+
+# 5. Edge case
+curl -X POST http://localhost:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "asdfghjkl"}'
+```
+
+## 📁 Project Structure
+```python
+faq-assistant/
+├── README.md                      # This file
+├── SETUP.md                       # Detailed setup guide
+├── docker-compose.yml             # Production Docker setup
+├── docker-compose.dev.yml         # Development Docker setup
+├── init-db.sql                    # Database initialization
+├── setup.sh                       # Automated setup script
+├── check-docker-health.sh         # Health check script
+├── .env.docker.example            # Environment template
+├── .gitignore
+│
+├── backend/                       # FastAPI Backend
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── main.py                # FastAPI application
+│   │   ├── config.py              # Configuration management
+│   │   ├── database.py            # Database connection (legacy)
+│   │   │
+│   │   ├── models/
+│   │   │   ├── __init__.py
+│   │   │   ├── schemas.py         # Pydantic models (DTOs)
+│   │   │   └── database.py        # SQLAlchemy models
+│   │   │
+│   │   └── services/
+│   │       ├── __init__.py
+│   │       ├── faq_matcher.py     # Core matching logic
+│   │       ├── vector_store.py    # PostgreSQL + pgvector
+│   │       ├── llm_service.py     # OpenAI integration
+│   │       ├── data_cleaner.py    # FAQ data cleaning
+│   │       └── analytics_service.py # Query logging & analytics
+│   │
+│   ├── data/
+│   │   └── faq_database.py        # Raw FAQ data
+│   │
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── conftest.py            # Pytest configuration
+│   │   ├── test_api.py            # API endpoint tests
+│   │   └── test_data_cleaner.py   # Data cleaning tests
+│   │
+│   ├── .python-version            # Python version (3.11+)
+│   ├── .env.example               # Environment template
+│   ├── pyproject.toml             # Poetry dependencies
+│   ├── pytest.ini                 # Pytest configuration
+│   ├── Dockerfile                 # Container definition
+│   ├── setup.sh                   # Setup script
+│   └── README.md                  # Backend documentation
+│
+└── frontend/                      # Streamlit Frontend
+    ├── app.py                     # Main Streamlit app
+    ├── pages/
+    │   ├── __init__.py
+    │   ├── user_page.py           # Q&A interface
+    │   └── admin_page.py          # Admin panel
+    │
+    ├── .env.example               # Environment template
+    ├── .python-version            # Python version
+    ├── pyproject.toml             # Poetry dependencies
+    ├── setup.sh                   # Setup script
+    ├── Dockerfile                 # Container definition
+    └── README.md                  # Frontend documentation
+```
+
+---
+
+## 🔮 Limitations & Future Improvements
+
+### Current Limitations
+
+#### 1. **Static FAQ Categories**
+- Categories are predefined in code
+- No dynamic category creation
+
+**Future:** Admin UI for category management
+
+#### 2. **No Authentication**
+- Admin panel is publicly accessible
+- No user management
+
+**Future:** Add authentication (OAuth, JWT)
+
+#### 3. **Single Language**
+- English only
+- No multilingual support
+
+**Future:** Multi-language embeddings, language detection
+
+#### 4. **No Rate Limiting**
+- API can be abused
+- No per-user quotas
+
+**Future:** Add rate limiting (slowapi, Redis)
+
+#### 5. **Limited Analytics UI**
+- Backend infrastructure ready
+- Dashboard not fully implemented
+
+**Future:** Complete analytics dashboard (see below)
+
+#### 6. **No Caching Layer**
+- Each query hits OpenAI API
+- No Redis for frequent queries
+
+**Future:** Add Redis caching for common questions
+
+---
+
+### Future Improvements
+
+#### Short-term (1-2 weeks)
+
+**1. Complete Analytics Dashboard**
+
+Already designed, needs UI implementation:
+
+
+
+
+
+
